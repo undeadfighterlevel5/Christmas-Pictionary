@@ -109,14 +109,14 @@ h1 small{display:block;font-family:var(--fB);font-weight:600;font-size:.4em;lett
     <button class="btn rst clay" id="restartBtn" disabled>⟲ Restart</button>
   </div>
   <div class="row"><button class="btn skip clay" id="endBtn" disabled>End Round</button></div>
-    <div class="foot"><span id="deckInfo"></span><button class="link" id="resetDeck">Reset Words</button></div>
+    <div class="foot"><span id="deckInfo"></span><button class="link" id="resetDeck" type="button">Reset Words</button></div>
 </main>
 
 <div class="ov show" id="startOv"><div class="panel clay">
   <h2>Ready, Artist?</h2>
   <p>Pass the phone to the artist. You get <b>1 minute</b>.<br>Tap <b style="color:var(--green)">Got It!</b> when your team guesses.<br><b style="color:var(--red)">Skip</b> sends the word back into the deck.</p>
   <p id="startDeck" style="font-weight:600;color:var(--green)"></p>
-  <button class="btn start clay" id="startBtn">▶ Start Round</button>
+  <button class="btn start clay" id="startBtn">▶ GO!</button>
 </div></div>
 
 <div class="ov" id="endOv"><div class="panel clay">
@@ -285,20 +285,27 @@ function tap(id, fn){
   el.addEventListener('click', () => { if (Date.now() - lastTouch < 600) return; fn(); });
 }
 tap('startBtn', startRound);
-tap('nextBtn', startRound);
+tap('nextBtn', ()=>{
+  if(playing) return;
+  remaining=ROUND_MS; render(); updateDeck();
+  $('endOv').classList.remove('show');
+  $('startOv').classList.add('show');
+});
 tap('gotBtn', gotIt);
 tap('skipBtn', skip);
 tap('pauseBtn', togglePause);
 tap('restartBtn', restart);
   tap('endBtn', ()=>finishRound(false));
-$('resetDeck').addEventListener('click',()=>{
-  if(!confirm('Reset all words and restart the round?')) return;
-  const active=playing;
-  if(active){stopClock();releaseWake();log=[];remaining=ROUND_MS;}
-  deck=shuffle([...WORDS]);current=null;save();updateDeck();
-  if(active){nextWord();startClock();}
-  else render();
-  toast('Fresh words and fresh round!');
+// Reset is immediate; browser confirm dialogs are unreliable in embedded/mobile views.
+tap('resetDeck',()=>{
+  stopClock(); releaseWake();
+  deck=shuffle([...WORDS]); current=null; log=[]; remaining=ROUND_MS;
+  playing=false; running=false;
+  $('endOv').classList.remove('show');
+  $('startOv').classList.add('show');
+  $('word').textContent='Press GO!'; $('cnt').textContent='';
+  save(); updateDeck(); setUI();
+  toast('Words reset! Press GO when ready.');
 });
 
 /* ---------- stop-motion snow ---------- */
